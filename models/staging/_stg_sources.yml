@@ -1,0 +1,53 @@
+version: 2
+
+sources:
+  - name: raw
+    database: "{{ var('raw_database', target.database) }}"
+    schema: raw_ecommerce
+    description: "Raw e-commerce data loaded by the ingestion pipeline"
+
+    tables:
+      - name: events
+        description: "Raw clickstream and user interaction events"
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after: {count: 6, period: hour}
+          error_after: {count: 24, period: hour}
+        columns:
+          - name: event_id
+            description: "Unique event identifier"
+            tests:
+              - unique
+              - not_null
+
+      - name: customers
+        description: "Customer registration and profile data"
+        columns:
+          - name: customer_id
+            tests:
+              - unique
+              - not_null
+
+      - name: products
+        description: "Product catalog"
+        columns:
+          - name: product_id
+            tests:
+              - unique
+              - not_null
+
+      - name: orders
+        description: "Order headers"
+        columns:
+          - name: order_id
+            tests:
+              - unique
+              - not_null
+
+      - name: order_items
+        description: "Individual line items within orders"
+        columns:
+          - name: order_item_id
+            tests:
+              - unique
+              - not_null

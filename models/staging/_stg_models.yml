@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: stg_events
+    description: "Cleaned events with standardized column names and types"
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: event_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['page_view', 'click', 'scroll', 'add_to_cart', 'purchase', 'checkout_start', 'signup', 'login', 'search']
+
+  - name: stg_customers
+    description: "Customer data with standardized names and parsed signup dates"
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: email
+        tests: [unique, not_null]
+
+  - name: stg_products
+    description: "Product catalog with cleaned categories and pricing in dollars"
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: price_dollars
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100000
+
+  - name: stg_orders
+    description: "Order headers with status normalization"
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'refunded']
+
+  - name: stg_order_items
+    description: "Line items with calculated line totals"
+    columns:
+      - name: order_item_id
+        tests: [unique, not_null]
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
